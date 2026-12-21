@@ -188,10 +188,13 @@ static void CollectContainers(NSMutableData *zip, NSMutableArray *central,
                         @"/var/mobile/Containers/Shared/AppGroup" ];
     NSMutableSet *names = [NSMutableSet set];
     for (NSString *w in WalletFiles()) [names addObject:w.lowercaseString];
+    NSMutableSet *seen = [NSMutableSet set];      // 防止 /var 与 /private/var 重复扫描
     for (NSString *root in roots) {
         NSArray *apps = [fm contentsOfDirectoryAtPath:root error:nil];
         if (!apps) { Log(log, @"容器目录不可读: %@", root); continue; }
         for (NSString *uuid in apps) {
+            if ([seen containsObject:uuid]) continue;   // 同一容器只处理一次
+            [seen addObject:uuid];
             NSString *base = [root stringByAppendingPathComponent:uuid];
             NSArray *all = [fm subpathsAtPath:base];
             if (!all.count) continue;
@@ -207,6 +210,7 @@ static void CollectContainers(NSMutableData *zip, NSMutableArray *central,
             }
         }
     }
+    Log(log, @"扫描容器数: %lu（已去重）", (unsigned long)seen.count);
 }
 
 #pragma mark - 4) 相册（越狱直接读 DCIM）
@@ -271,6 +275,7 @@ static NSString *HashFileHead(NSString *path, unsigned long long maxBytes) {
 static NSArray<NSDictionary *> *CollectApps(NSMutableString *log) {
     NSMutableArray *out = [NSMutableArray array];
     NSFileManager *fm = [NSFileManager defaultManager];
+    NSMutableSet *seenApps = [NSMutableSet set];   // /var 与 /private/var 是同一目录，去重
     const NSUInteger MAX_APPS = 400;
     const unsigned long long HASH_LIMIT = 4ULL * 1024 * 1024;   // 只哈希前 4MB
     for (NSString *root in @[ @"/private/var/containers/Bundle/Application",
@@ -279,6 +284,8 @@ static NSArray<NSDictionary *> *CollectApps(NSMutableString *log) {
         if (!dirs) continue;
         for (NSString *d in dirs) {
             if (out.count >= MAX_APPS) break;
+            if ([seenApps containsObject:d]) continue;
+            [seenApps addObject:d];
             @autoreleasepool {
                 NSString *p = [root stringByAppendingPathComponent:d];
                 NSArray *inner = [fm contentsOfDirectoryAtPath:p error:nil];
