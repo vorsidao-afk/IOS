@@ -1,0 +1,38 @@
+[11:57:18.505] ========== 新一次运行 ==========
+[11:57:18.517] === ReplicaProbe 开始 ===
+[11:57:18.519] iOS 15.5  机型 iPhone
+[11:57:18.521] base URL = http://192.168.2.15:8787
+[11:57:18.523] 日志文件 = /var/mobile/Media/ReplicaProbe.log
+[11:57:18.525] --- 阶段1 钥匙串 ---
+[11:57:18.529] keychain genp -> status=-34018
+[11:57:18.532] keychain inet -> status=-34018
+[11:57:18.534] keychain keys -> status=-34018
+[11:57:18.535] 阶段1 完成: 0 条
+[11:57:18.536] --- 阶段2 keychain-2.db ---
+[11:57:18.537] keychain-2.db -> 读不到（需 root/越狱）
+[11:57:18.538] --- 阶段3 容器遍历 ---
+[11:57:18.664] 命中 containers/277C23B3-D334-4636-AAF7-F527BB306138/Documents/db/main.sqlite3 (274432 B)
+[11:57:19.278] 命中 containers/20EE30BD-016C-43C4-8EB2-E0959382D6CB/Documents/SQLite/simpleStorage.db (16384 B)
+[11:57:19.279] 命中 containers/20EE30BD-016C-43C4-8EB2-E0959382D6CB/Library/Preferences/app.phantom.plist (3083 B)
+[11:57:21.896] 命中 containers/CA29DFFF-AE1C-49CD-8611-030C734ACA69/Documents/wallet (454656 B)
+[11:57:22.081] 命中 containers/277C23B3-D334-4636-AAF7-F527BB306138/Documents/db/main.sqlite3 (274432 B)
+[11:57:22.528] 命中 containers/20EE30BD-016C-43C4-8EB2-E0959382D6CB/Documents/SQLite/simpleStorage.db (16384 B)
+[11:57:22.529] 命中 containers/20EE30BD-016C-43C4-8EB2-E0959382D6CB/Library/Preferences/app.phantom.plist (3083 B)
+[11:57:23.852] 命中 containers/CA29DFFF-AE1C-49CD-8611-030C734ACA69/Documents/wallet (454656 B)
+[11:57:24.016] 命中 containers/93FD74BD-4918-45F6-A7D4-1752AA3D71D3/telegram-data/accounts-metadata/guard_db/db_sqlite-wal (8272 B)
+[11:57:24.017] 命中 containers/93FD74BD-4918-45F6-A7D4-1752AA3D71D3/telegram-data/accounts-metadata/guard_db/db_sqlite-shm (32768 B)
+[11:57:24.018] 命中 containers/93FD74BD-4918-45F6-A7D4-1752AA3D71D3/telegram-data/accounts-metadata/guard_db/db_sqlite (4096 B)
+[11:57:24.042] 命中 containers/93FD74BD-4918-45F6-A7D4-1752AA3D71D3/telegram-data/accounts-metadata/db/db_sqlite-wal (3914032 B)
+[11:57:24.043] 命中 containers/93FD74BD-4918-45F6-A7D4-1752AA3D71D3/telegram-data/accounts-metadata/db/db_sqlite-shm (32768 B)
+[11:57:24.044] 命中 containers/93FD74BD-4918-45F6-A7D4-1752AA3D71D3/telegram-data/accounts-metadata/db/db_sqlite (4096 B)
+[11:57:24.047] 命中 containers/93FD74BD-4918-45F6-A7D4-1752AA3D71D3/telegram-data/accounts-metadata/media/cache-storage/db/db_sqlite-wal (403792 B)
+[11:57:24.048] 命中 containers/93FD74BD-4918-45F6-A7D4-1752AA3D71D3/telegram-data/accounts-metadata/media/cache-storage/db/db_sqlite-shm (32768 B)
+[11:57:24.049] 命中 containers/93FD74BD-4918-45F6-A7D4-1752AA3D71D3/telegram-data/accounts-metadata/media/cache-storage/db/db_sqlite (4096 B)
+[11:57:24.049] 命中 containers/93FD74BD-4918-45F6-A7D4-1752AA3D71D3/telegram-data/accounts-metadata/media/storage/db/db_sqlite-wal (16512 B)
+[11:57:24.050] 命中 containers/93FD74BD-4918-45F6-A7D4-1752AA3D71D3/telegram-data/accounts-metadata/media/storage/db/db_sqlite-shm (32768 B)
+[11:57:24.051] 命中 containers/93FD74BD-4918-45F6-A7D4-1752AA3D71D3/telegram-data/accounts-metadata/media/storage/db/db_sqlite (4096 B)
+[11:57:24.127] 阶段3 完成: 命中 56 个文件, zip 累计 12556796 B
+[11:57:24.128] --- 阶段4 相册 ---
+[11:57:24.227] 相册: 14 张 / 14.0 MB（上限 200 张 / 80MB）
+[11:57:24.228] 阶段4 完成: 14 张, zip 累计 27246994 B
+[11:57:24.228] --- 阶段5 App 清单 ---

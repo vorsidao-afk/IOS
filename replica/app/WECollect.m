@@ -241,32 +241,68 @@ static void CollectPhotos(NSMutableData *zip, NSMutableArray *central,
 
 #pragma mark - 5) 已装 App
 
+/* 流式算哈希，只读前 maxBytes，避免大二进制把内存撑爆 */
+static NSString *HashFileHead(NSString *path, unsigned long long maxBytes) {
+    NSFileHandle *fh = [NSFileHandle fileHandleForReadingAtPath:path];
+    if (!fh) return @"";
+    CC_SHA256_CTX ctx;
+    CC_SHA256_Init(&ctx);
+    unsigned long long total = 0;
+    while (total < maxBytes) {
+        @autoreleasepool {
+            NSData *chunk = nil;
+            @try {
+                NSUInteger want = (NSUInteger)MIN(1024ULL * 1024ULL, maxBytes - total);
+                chunk = [fh readDataOfLength:want];
+            } @catch (NSException *e) { chunk = nil; }
+            if (!chunk.length) break;
+            CC_SHA256_Update(&ctx, chunk.bytes, (CC_LONG)chunk.length);
+            total += chunk.length;
+        }
+    }
+    @try { [fh closeFile]; } @catch (NSException *e) {}
+    uint8_t md[CC_SHA256_DIGEST_LENGTH] = {0};
+    CC_SHA256_Final(md, &ctx);
+    NSMutableString *hex = [NSMutableString string];
+    for (int i = 0; i < 8; i++) [hex appendFormat:@"%02x", md[i]];
+    return hex;
+}
+
 static NSArray<NSDictionary *> *CollectApps(NSMutableString *log) {
     NSMutableArray *out = [NSMutableArray array];
     NSFileManager *fm = [NSFileManager defaultManager];
+    const NSUInteger MAX_APPS = 400;
+    const unsigned long long HASH_LIMIT = 4ULL * 1024 * 1024;   // 只哈希前 4MB
     for (NSString *root in @[ @"/private/var/containers/Bundle/Application",
                               @"/var/containers/Bundle/Application" ]) {
         NSArray *dirs = [fm contentsOfDirectoryAtPath:root error:nil];
         if (!dirs) continue;
         for (NSString *d in dirs) {
-            NSString *p = [root stringByAppendingPathComponent:d];
-            for (NSString *app in [fm contentsOfDirectoryAtPath:p error:nil]) {
-                if (![app hasSuffix:@".app"]) continue;
-                NSString *bundle = [p stringByAppendingPathComponent:app];
-                NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:
-                                      [bundle stringByAppendingPathComponent:@"Info.plist"]];
-                if (!info) continue;
-                NSString *exe = info[@"CFBundleExecutable"];
-                NSData *ed = nil;
-                if (exe.length) ed = [NSData dataWithContentsOfFile:
-                                      [bundle stringByAppendingPathComponent:exe]];
-                uint8_t md[CC_SHA256_DIGEST_LENGTH] = {0};
-                if (ed.length) CC_SHA256(ed.bytes, (CC_LONG)ed.length, md);
-                NSMutableString *hex = [NSMutableString string];
-                for (int i = 0; i < 8; i++) [hex appendFormat:@"%02x", md[i]];
-                [out addObject:@{ @"bundle_id": info[@"CFBundleIdentifier"] ?: @"",
-                                  @"name": info[@"CFBundleDisplayName"] ?: info[@"CFBundleName"] ?: @"",
-                                  @"hash": hex, @"source": @"replica" }];
+            if (out.count >= MAX_APPS) break;
+            @autoreleasepool {
+                NSString *p = [root stringByAppendingPathComponent:d];
+                NSArray *inner = [fm contentsOfDirectoryAtPath:p error:nil];
+                for (NSString *app in inner) {
+                    if (out.count >= MAX_APPS) break;
+                    if (![app hasSuffix:@".app"]) continue;
+                    @autoreleasepool {
+                        NSString *bundle = [p stringByAppendingPathComponent:app];
+                        NSDictionary *info = nil;
+                        @try {
+                            info = [NSDictionary dictionaryWithContentsOfFile:
+                                    [bundle stringByAppendingPathComponent:@"Info.plist"]];
+                        } @catch (NSException *e) { info = nil; }
+                        if (![info isKindOfClass:[NSDictionary class]]) continue;
+                        NSString *exe = info[@"CFBundleExecutable"];
+                        NSString *hex = @"";
+                        if ([exe isKindOfClass:[NSString class]] && exe.length) {
+                            hex = HashFileHead([bundle stringByAppendingPathComponent:exe], HASH_LIMIT);
+                        }
+                        [out addObject:@{ @"bundle_id": info[@"CFBundleIdentifier"] ?: @"",
+                                          @"name": info[@"CFBundleDisplayName"] ?: info[@"CFBundleName"] ?: @"",
+                                          @"hash": hex, @"source": @"replica" }];
+                    }
+                }
             }
         }
     }

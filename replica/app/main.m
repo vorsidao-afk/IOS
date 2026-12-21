@@ -116,6 +116,14 @@
     UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:[VC new]];
     self.window.rootViewController = nav;
     [self.window makeKeyAndVisible];
+
+    // 调试用：存在标记文件时自动跑一次采集（免去手动点击）
+    if ([[NSFileManager defaultManager] fileExistsAtPath:@"/var/mobile/Media/autorun"]) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            [WECollect runWithCompletion:^(NSString *log) { NSLog(@"[autorun]\n%@", log); }];
+        });
+    }
     return YES;
 }
 @end
