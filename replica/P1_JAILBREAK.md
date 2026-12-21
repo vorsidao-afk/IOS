@@ -153,6 +153,39 @@ ssh root@<iphone-x-ip> "defaults write com.lab.replicaprobe com.devicesign.baseU
 
 ## 八、你这台 iPhone X（iOS 15.5）的确切步骤
 
+> ### ⚠️ 血泪教训：替换二进制必须换 inode
+>
+> iOS 会**按文件 inode 缓存代码签名**。如果直接 `cp` 覆盖同名文件（inode 不变），
+> 新二进制一执行就被 **`Killed: 9`（SIGKILL）**，而且**不产生任何崩溃日志**——
+> 看起来就像"签名坏了"，其实是缓存里还是旧的 cdhash。
+>
+> **实测对照**：
+> ```
+> cp  新文件 /var/jb/usr/bin/ReplicaProbeCLI        → Killed: 9   ❌
+> rm -f /var/jb/usr/bin/ReplicaProbeCLI2 && cp ...  → 正常启动    ✅
+> ```
+>
+> **正确做法**（任选）：
+> ```sh
+> # 方式一：先删再拷（新 inode）
+> rm -f  /var/jb/usr/bin/xxx && cp /tmp/xxx /var/jb/usr/bin/xxx && chmod 755 /var/jb/usr/bin/xxx
+> # 方式二：每次都换新文件名
+> cp /tmp/xxx /var/jb/usr/bin/xxx_v2
+> ```
+> 装 GUI 应用同理：`rm -rf` 整个 `.app` 再拷，别在原地覆盖。
+
+> **实测反馈（2026-12-21）**：macOS 10.15.7 Catalina 上 palera1n **v2.4 可正常启动**
+> 但输出显示 `Build options: ROOTFUL` —— 该二进制**只含 rootful 模式**。
+>
+> 两种模式的差别（务必先看）：
+
+| | rootless（`-l`） | rootful（`-f`） |
+|---|---|---|
+| 装 App 的路径 | `/var/jb/Applications/` | **`/Applications/`** |
+| uicache | `/var/jb/usr/bin/uicache` | `/usr/bin/uicache` |
+| 需要额外空间 | 很少 | **设备上 2–4 GB 空闲（建 fakefs）** |
+| 对系统卷 | 不碰 | 建虚拟根，改动更大 |
+
 ### 8.1 为什么是 palera1n rootless
 
 | 方案 | 支持 iOS 15.5 + A11？ | 说明 |
@@ -161,6 +194,8 @@ ssh root@<iphone-x-ip> "defaults write com.lab.replicaprobe com.devicesign.baseU
 | palera1n `-f`（rootful） | ✅ | 会建 fakefs（占 1–3 GB），出问题更难救 |
 | checkra1n | ❌ | 只到 iOS 14.8.1 |
 | Dopamine | ❌ | 只支持 A12–A15（arm64e），A11 是 arm64 |
+
+> **如果 `--help` 里没有 `--rootless`**，就用 `-f`，并按上表把安装路径换成 `/Applications/`。
 
 ### 8.2 命令（Mac 上）
 
