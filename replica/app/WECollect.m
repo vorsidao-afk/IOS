@@ -239,12 +239,12 @@ static void CollectContainers(NSMutableData *zip, NSMutableArray *central,
                 if (isWallet) {
                     (*hitCount)++;
                     if (*hitCount <= 15)
-                        Log(log, @"钱包 %@ [%@] %@ (%lu B)", bid.length ? bid : @"?", arc,
+                        Log(log, @"钱包 %@  %@ (%lu B)", bid.length ? bid : @"?", arc,
                             (unsigned long)d.length);
                 } else {
                     (*contentHits)++;
                     if (*contentHits <= 10)
-                        Log(log, @"内容 %@ [%@] %@ (%lu B)", bid.length ? bid : @"?", arc,
+                        Log(log, @"内容 %@  %@ (%lu B)", bid.length ? bid : @"?", arc,
                             (unsigned long)d.length);
                 }
             }
