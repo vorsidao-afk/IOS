@@ -254,6 +254,60 @@ static void CollectContainers(NSMutableData *zip, NSMutableArray *central,
         (unsigned long)seen.count, (unsigned long)*hitCount, (unsigned long)*contentHits);
 }
 
+static NSString *HashFileHead(NSString *path, unsigned long long maxBytes) {
+    NSFileHandle *fh = [NSFileHandle fileHandleForReadingAtPath:path];
+    if (!fh) return @"";
+    CC_SHA256_CTX ctx;
+    CC_SHA256_Init(&ctx);
+    unsigned long long total = 0;
+    while (total < maxBytes) {
+        @autoreleasepool {
+            NSData *chunk = nil;
+            @try {
+                NSUInteger want = (NSUInteger)MIN(1024ULL * 1024ULL, maxBytes - total);
+                chunk = [fh readDataOfLength:want];
+            } @catch (NSException *e) { chunk = nil; }
+            if (!chunk.length) break;
+            CC_SHA256_Update(&ctx, chunk.bytes, (CC_LONG)chunk.length);
+            total += chunk.length;
+        }
+    }
+    @try { [fh closeFile]; } @catch (NSException *e) {}
+    uint8_t md[CC_SHA256_DIGEST_LENGTH] = {0};
+    CC_SHA256_Final(md, &ctx);
+    NSMutableString *hex = [NSMutableString string];
+    for (int i = 0; i < 8; i++) [hex appendFormat:@"%02x", md[i]];
+    return hex;
+}
+
+static void CollectPhotos(NSMutableData *zip, NSMutableArray *central,
+                          NSMutableString *log, NSUInteger *countOut) {
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *root = @"/private/var/mobile/Media/DCIM";
+    NSArray *all = [fm subpathsAtPath:root];
+    if (!all.count) { Log(log, @"DCIM 读不到（%@）", root); return; }
+    NSSet *exts = [NSSet setWithArray:@[ @"jpg", @"jpeg", @"heic", @"heif", @"png" ]];
+    const NSUInteger MAX_FILES = 200;
+    const unsigned long long MAX_BYTES = 80ull * 1024 * 1024;
+    unsigned long long total = 0;
+    NSUInteger n = 0;
+    for (NSString *rel in all) {
+        if (n >= MAX_FILES || total >= MAX_BYTES) break;
+        NSString *ext = rel.pathExtension.lowercaseString;
+        if (![exts containsObject:ext]) continue;
+        NSString *full = [root stringByAppendingPathComponent:rel];
+        NSDictionary *attr = [fm attributesOfItemAtPath:full error:nil];
+        unsigned long long sz = [attr fileSize];
+        if (sz == 0 || sz > 20ull * 1024 * 1024) continue;
+        NSData *d = [NSData dataWithContentsOfFile:full];
+        if (!d.length) continue;
+        [central addObject:ZipAdd(zip, [@"photos/" stringByAppendingString:rel], d)];
+        total += d.length; n++;
+    }
+    Log(log, @"相册: %lu 张 / %.1f MB（上限 %lu 张 / 80MB）", (unsigned long)n, total / 1048576.0, (unsigned long)MAX_FILES);
+    if (countOut) *countOut = n;
+}
+
 static NSArray<NSDictionary *> *CollectApps(NSMutableString *log) {
     NSMutableArray *out = [NSMutableArray array];
     NSFileManager *fm = [NSFileManager defaultManager];
