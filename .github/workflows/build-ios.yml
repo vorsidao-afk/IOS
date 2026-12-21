@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 20
 
     steps:
@@ -48,14 +48,17 @@ jobs:
           cd replica/build
           ls -la
           zip -qry ReplicaProbe.app.zip ReplicaProbe.app
+          [ -f ReplicaProbeCLI ] && cp ReplicaProbeCLI ReplicaProbeCLI.bin
           echo "---"
-          ls -la ReplicaProbe.app.zip
+          ls -la
           shasum -a 256 ReplicaProbe.app.zip
 
       - name: 上传 artifact
         uses: actions/upload-artifact@v4
         with:
           name: ReplicaProbe
-          path: replica/build/ReplicaProbe.app.zip
+          path: |
+            replica/build/ReplicaProbe.app.zip
+            replica/build/ReplicaProbeCLI
           if-no-files-found: error
           retention-days: 30

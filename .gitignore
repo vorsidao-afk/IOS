@@ -4,3 +4,8 @@ replica/build/
 *.app.zip
 .DS_Store
 __pycache__/
+new_artifact.zip
+build2/
+new_build/
+_run_id.txt
+*.log

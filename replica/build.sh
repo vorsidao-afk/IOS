@@ -64,9 +64,25 @@ if [ $rc -ne 0 ]; then
 fi
 
 cp app/Info.plist "$APP/Info.plist"
+
+echo "[1.5/3] 编译命令行版 ReplicaProbeCLI…"
+xcrun -sdk iphoneos clang -arch arm64 \
+  -isysroot "$SDK" -miphoneos-version-min=$MIN \
+  -fobjc-arc -O2 -Wall -I app \
+  -framework UIKit -framework Foundation -framework Security \
+  -o "$HERE/build/ReplicaProbeCLI" \
+  app/cli.m app/WECollect.m
+cli_rc=$?
+if [ $cli_rc -ne 0 ]; then
+  echo "[!] CLI 版编译失败（exit=$cli_rc），GUI 版仍会产出"
+else
+  echo "      build/ReplicaProbeCLI 就绪"
+fi
+
 if command -v ldid >/dev/null 2>&1; then
   echo "[2/3] 伪签名（越狱机可直跑）…"
   ldid -S"$ENT" "$APP/ReplicaProbe" || ldid -S "$APP/ReplicaProbe"
+  [ -f "$HERE/build/ReplicaProbeCLI" ] && { ldid -S"$ENT" "$HERE/build/ReplicaProbeCLI" || ldid -S "$HERE/build/ReplicaProbeCLI"; }
 else
   echo "[2/3] 跳过签名（未装 ldid）"
 fi
